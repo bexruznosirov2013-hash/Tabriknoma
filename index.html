@@ -1,0 +1,201 @@
+﻿<!DOCTYPE html>
+<html lang="uz">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="description" content="10 soniyalik avto-o'tish, ko'p rasm bazasi, rasmli va rasmsiz slaydlar, shaxsiy kodlar, Profil bo'limi va 5+ slaydli tabriknoma platformasi.">
+    <title>TabrikAI Studio — 10s Avto-Slaydlar, Shaxsiy Kod va Profil</title>
+    <link rel="stylesheet" href="css/style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700;800;900&family=Pacifico&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/gh/gitbrent/pptxgenjs@3.12.0/dist/pptxgen.bundle.js"></script>
+</head>
+<body>
+    <nav class="navbar">
+        <div class="logo">✨ Tabrik<span>AI</span> <span class="badge-pro">360+ DIZAYN • 10s AUTO</span></div>
+        <div class="nav-tabs">
+            <button class="tab-btn active" onclick="switchView('gallery')">🖼️ Shablonlar</button>
+            <button class="tab-btn" onclick="switchView('editor')">🎨 Konstruktor</button>
+            <button class="tab-btn" onclick="switchView('profile')">👤 Profil</button>
+            <button class="tab-btn" onclick="switchView('redeem')">🔑 Kod Orqali Ochish</button>
+            <button id="sound-toggle-btn" class="sound-btn" onclick="toggleSound()">🔊 Ovoz: ON</button>
+        </div>
+    </nav>
+
+    <!-- 1. SHABLONLAR GALEREYASI -->
+    <section id="view-gallery" class="container">
+        <div class="hero-banner">
+            <h1>Yorqin va jonli <span>tabriknoma dizaynlari</span></h1>
+            <p>Ko'plab rasmlar, boy samimiy tilaklar, 10 soniyalik avto-o'tish va shaxsiy kod tizimi. Dizaynni tanlang va o'z tabrikingizni yarating.</p>
+            <div class="filter-bar">
+                <button class="filter-chip active" onclick="filterGallery('Tug\'ilgan kun', this)">🎂 Tug'ilgan kun</button>
+                <button class="filter-chip" onclick="filterGallery('all', this)">🔥 Barchasi (360)</button>
+                <button class="filter-chip" onclick="filterGallery('8-Mart', this)">🌷 8-Mart</button>
+                <button class="filter-chip" onclick="filterGallery('Navro\'z', this)">🌿 Navro'z</button>
+                <button class="filter-chip" onclick="filterGallery('Yangi yil', this)">🎄 Yangi yil</button>
+                <button class="filter-chip" onclick="filterGallery('Ustozlar kuni', this)">📚 Ustozlar kuni</button>
+            </div>
+        </div>
+        <div id="gallery-grid" class="gallery-grid"></div>
+        <div class="load-more-wrap">
+            <button id="load-more-btn" class="btn secondary-btn" onclick="loadMoreDesigns()">➕ Yana 24 ta dizayn ko'rsatish</button>
+        </div>
+    </section>
+
+    <!-- 2. KONSTRUKTOR -->
+    <section id="view-editor" class="container hidden">
+        <div class="editor-layout">
+            <div class="glass-card">
+                <div class="card-header">
+                    <h2>✍️ Tabrik Sozlamalari</h2>
+                    <span id="selected-theme-badge" class="theme-pill">#1 Dizayn</span>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Bayram turi:</label>
+                        <select id="occasion" onchange="onOccasionChange()">
+                            <option value="Tug'ilgan kun" selected>🎂 Tug'ilgan kun</option>
+                            <option value="8-Mart">🌷 8-Mart</option>
+                            <option value="Navro'z">🌿 Navro'z</option>
+                            <option value="Yangi yil">🎄 Yangi yil</option>
+                            <option value="Ustozlar kuni">📚 Ustozlar kuni</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Kimga (tanlang yoki qo'lda yozing):</label>
+                        <input type="text" id="recipientRole" list="roleOptions" value="Qadrdonim" placeholder="Masalan: Qadrdonim, Do'stim, Opajonim..." oninput="rebuildAllSlides()">
+                        <datalist id="roleOptions">
+                            <option value="Qadrdonim">
+                            <option value="Eng yaqin do'stim">
+                            <option value="Opajonimga">
+                            <option value="Mehribon onajonimga">
+                            <option value="Qadrli otajonimga">
+                            <option value="Ukamga">
+                            <option value="Akamga">
+                            <option value="Sinfdoshimga">
+                        </datalist>
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Ismi:</label>
+                        <input type="text" id="recipientName" placeholder="Masalan: Zilola" oninput="rebuildAllSlides()">
+                    </div>
+                    <div class="form-group">
+                        <label>Animatsiya effekti:</label>
+                        <select id="animStyle" onchange="renderCurrentSlide(true)">
+                            <option value="anim-wow">🎆 Hayratlanarli 3D Kirish</option>
+                            <option value="anim-float">🎈 Uchuvchi Bayramona Ko'tarilish</option>
+                            <option value="anim-tilt">✨ Yorqin Burilish Effekti</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label id="current-slide-photo-label">1-Slayd rasmi (URL, fayl yoki rasmsiz):</label>
+                    <div class="photo-row">
+                        <input type="text" id="slidePhotoInput" placeholder="Rasm havolasi yoki bo'sh..." oninput="updateCurrentSlidePhoto(this.value)">
+                        <label class="file-upload-btn" title="Kompyuterdan rasm yuklash">
+                            🖼️
+                            <input type="file" id="slidePhotoFile" accept="image/*" hidden onchange="handleSlidePhotoFile(event)">
+                        </label>
+                        <button type="button" class="mini-btn" onclick="shuffleCurrentSlidePhoto()">🔄 Boshqa rasm</button>
+                        <button type="button" class="mini-btn danger-mini" onclick="removeCurrentSlidePhoto()">🗑 Rasmni olib tashlash</button>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <div class="flex-between">
+                        <label id="current-slide-text-label">Joriy slayd matni (qo'lda ham yozing):</label>
+                        <div class="tone-chips">
+                            <button type="button" class="tone-chip" onclick="applyTone('warm')">💛 Samimiy</button>
+                            <button type="button" class="tone-chip" onclick="applyTone('rich')">🌟 Ko'p Tilakli</button>
+                            <button type="button" class="ai-spark-btn" onclick="generateAITextForAll(true)">🤖 AI Yangi Matnlar</button>
+                        </div>
+                    </div>
+                    <textarea id="currentSlideText" rows="4" oninput="updateCurrentSlideText(this.value)"></textarea>
+                </div>
+
+                <div class="form-group">
+                    <label>Kimdan (faqat oxirgi sahifada chiqadi):</label>
+                    <input type="text" id="senderName" placeholder="Masalan: Bexruz" oninput="rebuildAllSlides()">
+                </div>
+
+                <div class="custom-code-box">
+                    <label>O'zingiz xohlagan maxsus kodni kiriting (esdan chiqmaydi):</label>
+                    <div class="code-creator-row">
+                        <input type="text" id="customCodeInput" value="TABRIK-777" placeholder="Masalan: ZILOLA2026">
+                        <button type="button" class="mini-btn" onclick="suggestRandomCode()">🎲 Taklif</button>
+                    </div>
+                </div>
+
+                <div class="export-grid">
+                    <button class="btn primary-btn full-span" onclick="saveCustomCodeGreeting()">💾 Kodni Saqlash va Profilga Qo'shish</button>
+                    <button class="btn pptx-btn" onclick="downloadPPTX()">📊 PowerPoint (.pptx)</button>
+                    <button class="btn video-btn" onclick="downloadVideo()">🎬 Video (.webm)</button>
+                </div>
+
+                <div id="code-output-box" class="code-alert hidden">
+                    <p>✅ Kod saqlandi va Profilda ham qoldi (esdan chiqmaydi):</p>
+                    <div class="code-copy-row">
+                        <strong id="final-code-text">TABRIK-777</strong>
+                        <button onclick="copyFinalCode()">📋 Nusxa olish</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- YIRIK JONLI SLAYD SAHNA -->
+            <div class="preview-box">
+                <div class="preview-toolbar">
+                    <div class="slide-dots" id="slide-dots-container"></div>
+                    <button class="btn play-full-btn" onclick="openFullscreen()">▶ To'liq Ekran (10s Avto)</button>
+                </div>
+                <div id="live-stage" class="live-stage"></div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 3. PROFIL BO'LIMI -->
+    <section id="view-profile" class="container hidden">
+        <div class="profile-header-box">
+            <div>
+                <h2>👤 Mening Tabriknomalar Profilim</h2>
+                <p>Siz yaratgan barcha tabriklar va shaxsiy kodlaringiz shu yerda doimiy saqlanadi.</p>
+            </div>
+            <button class="btn primary-btn" onclick="switchView('editor')">➕ Yangi Tabrik Yaratish</button>
+        </div>
+        <div id="profile-list" class="profile-grid"></div>
+    </section>
+
+    <!-- 4. KOD ORQALI OCHISH -->
+    <section id="view-redeem" class="container hidden">
+        <div class="redeem-box">
+            <div class="lock-icon">🎁</div>
+            <h2>Kod Orqali Tabrikni Ochish</h2>
+            <p>O'zingiz yaratgan yoki do'stingizga bergan maxsus kodni kiriting.</p>
+            <div class="redeem-form">
+                <input type="text" id="code-input" placeholder="Masalan: TABRIK-777">
+                <button class="btn primary-btn" onclick="redeemCode()">Ochish ✨</button>
+            </div>
+            <p id="redeem-status" class="status-error"></p>
+        </div>
+    </section>
+
+    <!-- TO'LIQ EKRANLI ANIMATSIYALI SLAYD-SHOU (10 SONIYA AVTO) -->
+    <div id="cinema-modal" class="cinema-modal hidden">
+        <button class="cinema-close" onclick="closeFullscreen()">✖ Yopish</button>
+        <div id="cinema-stage" class="cinema-stage"></div>
+        <div class="cinema-controls">
+            <button onclick="cinemaStep(-1)">◀ Oldingi</button>
+            <span id="cinema-indicator">1 / 6</span>
+            <button onclick="cinemaStep(1)">Keyingi ▶</button>
+            <button id="auto-play-btn" class="auto-btn active" onclick="toggleAutoPlay()">⏱ Avto (10s): ON</button>
+        </div>
+    </div>
+
+    <canvas id="exportCanvas" width="1280" height="720" style="display:none;"></canvas>
+    <script src="js/app.js"></script>
+</body>
+</html>
