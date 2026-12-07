@@ -58,62 +58,62 @@
     }
 
     async function ensureDb() {
-        if (!window.tabrikDB) return null;
-        try {
-            if (typeof window.tabrikDB.enableNetwork === "function") {
-                await window.tabrikDB.enableNetwork();
-            }
-        } catch (_) {}
+        if (!window.tabrikDB) throw new Error("window.tabrikDB topilmadi");
+        if (typeof window.tabrikDB.enableNetwork === "function") {
+            await window.tabrikDB.enableNetwork();
+        }
         return window.tabrikDB;
     }
 
     function fitDocSize(obj) {
-        try {
-            const copy = JSON.parse(JSON.stringify(obj));
-            if (Array.isArray(copy.slides)) {
-                copy.slides = copy.slides.map(s => {
-                    if (s && typeof s.image === "string" && s.image.length > 220000) {
-                        return Object.assign({}, s, { image: "" });
-                    }
-                    return s;
-                });
-            }
-            return copy;
-        } catch (_) {
-            return obj;
+        const copy = JSON.parse(JSON.stringify(obj));
+        if (Array.isArray(copy.slides)) {
+            copy.slides = copy.slides.map(s => {
+                if (s && typeof s.image === "string" && s.image.length > 220000) {
+                    return Object.assign({}, s, { image: "" });
+                }
+                return s;
+            });
         }
+        return copy;
     }
 
     window.TabrikCloud = {
+        lastError: "",
         async saveCode(code, payload) {
             const c = norm(code);
             if (!c) throw new Error("Kod bo'sh bo'lmasligi kerak.");
             const record = Object.assign({}, payload, { code: c, updatedAt: Date.now() });
             writeLocal(c, record);
-            const db = await ensureDb();
-            if (db) {
-                try {
-                    await db.collection(COLLECTION_NAME).doc(c).set(fitDocSize(record), { merge: true });
-                } catch (_) {}
+            try {
+                const db = await ensureDb();
+                await db.collection(COLLECTION_NAME).doc(c).set(fitDocSize(record), { merge: true });
+                window.TabrikCloud.lastError = "";
+                return { ok: true, cloud: true, record };
+            } catch (err) {
+                const msg = (err && (err.code || err.message)) ? (err.code ? (err.code + ": " + err.message) : err.message) : String(err);
+                window.TabrikCloud.lastError = msg;
+                return { ok: true, cloud: false, error: msg, record };
             }
-            return record;
         },
         async getCode(code) {
             const c = norm(code);
             if (!c) return null;
-            const db = await ensureDb();
-            if (db) {
-                try {
-                    const snap = await Promise.race([
-                        db.collection(COLLECTION_NAME).doc(c).get(),
-                        new Promise((_, rej) => setTimeout(() => rej(new Error("timeout")), 3500))
-                    ]);
-                    if (snap && snap.exists) {
-                        const d = snap.data();
-                        writeLocal(c, d);
-                        return d;
-                    }
-                } catch (_) {}
+            try {
+                const db = await ensureDb();
+                const snap = await Promise.race([
+                    db.collection(COLLECTION_NAME).doc(c).get(),
+                    new Promise((_, rej) => setTimeout(() => rej(new Error("timeout")), 4500))
+                ]);
+                if (snap && snap.exists) {
+                    const d = snap.data();
+                    writeLocal(c, d);
+                    window.TabrikCloud.lastError = "";
+                    return d;
+                }
+            } catch (err) {
+                const msg = (err && (err.code || err.message)) ? (err.code ? (err.code + ": " + err.message) : err.message) : String(err);
+                window.TabrikCloud.lastError = msg;
             }
             return readLocal(c);
         },
@@ -128,21 +128,19 @@
                     if (c && v && typeof v === "object") merged.set(c, Object.assign({}, v, { code: c }));
                 });
             }
-            const db = await ensureDb();
-            if (db) {
-                try {
-                    const qs = await Promise.race([
-                        db.collection(COLLECTION_NAME).get(),
-                        new Promise((_, rej) => setTimeout(() => rej(new Error("timeout")), 3500))
-                    ]);
-                    qs.forEach(doc => {
-                        const c = norm(doc.id);
-                        const d = doc.data() || {};
-                        merged.set(c, Object.assign({}, d, { code: c }));
-                        writeLocal(c, d);
-                    });
-                } catch (_) {}
-            }
+            try {
+                const db = await ensureDb();
+                const qs = await Promise.race([
+                    db.collection(COLLECTION_NAME).get(),
+                    new Promise((_, rej) => setTimeout(() => rej(new Error("timeout")), 4500))
+                ]);
+                qs.forEach(doc => {
+                    const c = norm(doc.id);
+                    const d = doc.data() || {};
+                    merged.set(c, Object.assign({}, d, { code: c }));
+                    writeLocal(c, d);
+                });
+            } catch (_) {}
             return Array.from(merged.values()).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
         }
     };

@@ -803,7 +803,8 @@ renderProfileList();
             rec = await window.TabrikCloud.getCode(c);
         }
         if (!rec) {
-            if (statusEl) statusEl.textContent = "❌ " + c + " kodi topilmadi.";
+            const errTxt = (window.TabrikCloud && window.TabrikCloud.lastError) ? (" (" + window.TabrikCloud.lastError + ")") : "";
+            if (statusEl) statusEl.textContent = "❌ " + c + " kodi topilmadi." + errTxt;
             return false;
         }
         if (statusEl) statusEl.textContent = "";
@@ -819,13 +820,29 @@ renderProfileList();
         if (inputEl) inputEl.value = c;
         if (typeof prevSave === "function") { try { await prevSave(); } catch (_) {} }
         const payload = getPayload(c);
+        let res = { cloud: false, error: "" };
         if (window.TabrikCloud && typeof window.TabrikCloud.saveCode === "function") {
-            await window.TabrikCloud.saveCode(c, payload);
+            res = await window.TabrikCloud.saveCode(c, payload);
         }
         const box = document.getElementById("code-output-box");
         const txt = document.getElementById("final-code-text");
         if (txt) txt.textContent = c;
-        if (box) box.classList.remove("hidden");
+        if (box) {
+            box.classList.remove("hidden");
+            let badge = document.getElementById("cloud-sync-badge");
+            if (!badge) {
+                badge = document.createElement("p");
+                badge.id = "cloud-sync-badge";
+                badge.style.marginTop = "8px";
+                badge.style.fontSize = "0.9rem";
+                box.appendChild(badge);
+            }
+            if (res && res.cloud) {
+                badge.textContent = "☁️ Firebase bulut bazasiga saqlandi (boshqa qurilmada ham ochiladi).";
+            } else {
+                badge.textContent = "⚠️ Faqat shu qurilmaga saqlandi. Firebase xatosi: " + ((res && res.error) || "Firestore yoqilmagan yoki Rules yopiq");
+            }
+        }
         await refreshProfile();
     };
 
