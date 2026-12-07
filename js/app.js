@@ -738,22 +738,15 @@ renderGallery();
 generateAITextForAll(false);
 renderProfileList();
 
-/* === FIREBASE FIRESTORE BRIDGE === */
+/* === UNIFIED CLOUD SAVE & REDEEM BRIDGE === */
 (function () {
-    const STORAGE_KEY = "tabrik_studio_saved_v8";
-    function readLocal() {
-        try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}"); } catch (_) { return {}; }
-    }
-    function writeLocal(obj) {
-        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(obj)); } catch (_) {}
-    }
     function getPayload(codeOverride) {
         const rawCode = (codeOverride !== undefined && codeOverride !== null)
             ? codeOverride
             : (document.getElementById("customCodeInput") ? document.getElementById("customCodeInput").value : "TABRIK-777");
-        const cleanCode = String(rawCode || "TABRIK-777").trim().toUpperCase();
+        const c = String(rawCode || "TABRIK-777").trim().toUpperCase();
         return {
-            code: cleanCode,
+            code: c,
             occasion: document.getElementById("occasion") ? document.getElementById("occasion").value : "Tug'ilgan kun",
             recipientRole: document.getElementById("recipientRole") ? document.getElementById("recipientRole").value : "Qadrdonim",
             recipientName: document.getElementById("recipientName") ? document.getElementById("recipientName").value : "",
@@ -763,10 +756,10 @@ renderProfileList();
             savedAt: Date.now()
         };
     }
-    function applyData(data) {
+
+    function applyGreeting(data) {
         if (!data || typeof data !== "object") return false;
-        const fields = ["occasion", "recipientRole", "recipientName", "senderName", "animStyle"];
-        fields.forEach(id => {
+        ["occasion", "recipientRole", "recipientName", "senderName", "animStyle"].forEach(id => {
             const el = document.getElementById(id);
             if (el && data[id] !== undefined) el.value = data[id];
         });
@@ -779,6 +772,7 @@ renderProfileList();
         if (typeof window.renderSlideDots === "function") window.renderSlideDots();
         return true;
     }
+
     async function refreshProfile() {
         const listEl = document.getElementById("profile-list");
         if (!listEl || !window.TabrikCloud || typeof window.TabrikCloud.listCodes !== "function") return;
@@ -787,69 +781,74 @@ renderProfileList();
         listEl.innerHTML = items.map(item => {
             const c = String(item.code || "").toUpperCase().replace(/"/g, "&quot;");
             const title = [item.occasion, item.recipientRole, item.recipientName].filter(Boolean).join(" • ") || "Tabriknoma";
-            const sub = item.senderName ? "Kimdan: " + item.senderName : "Bulutda saqlangan";
+            const sub = item.senderName ? "Kimdan: " + item.senderName : "Saqlangan kod";
             return '<div class="profile-item-card"><div><span class="profile-code-tag">' + c + '</span><h3 style="margin-top:10px;font-size:1.1rem;">' + title + '</h3><p class="profile-meta">' + sub + '</p></div><div class="profile-actions"><button class="btn primary-btn" onclick="openSavedGreetingByCode(\'' + c + '\')">▶ Ochish</button><button class="btn secondary-btn" onclick="copyCodeValue(\'' + c + '\')">📋 Nusxa</button></div></div>';
         }).join("");
     }
+
     window.copyCodeValue = function (code) {
         if (code && navigator.clipboard) navigator.clipboard.writeText(String(code).toUpperCase()).catch(function () {});
     };
+
     window.openSavedGreetingByCode = async function (rawCode) {
-        const cleanCode = String(rawCode || "").trim().toUpperCase();
+        const c = String(rawCode || "").trim().toUpperCase();
         const statusEl = document.getElementById("redeem-status");
-        if (!cleanCode) return false;
-        if (statusEl) statusEl.textContent = "⏳ Bulutdan qidirilmoqda...";
-        let record = null;
-        if (window.TabrikCloud && typeof window.TabrikCloud.getCode === "function") {
-            record = await window.TabrikCloud.getCode(cleanCode);
+        if (!c) {
+            if (statusEl) statusEl.textContent = "⚠️ Kodni kiriting.";
+            return false;
         }
-        if (!record) record = readLocal()[cleanCode] || null;
-        if (!record) {
-            if (statusEl) statusEl.textContent = "❌ Bunday kod topilmadi.";
+        if (statusEl) statusEl.textContent = "⏳ Qidirilmoqda...";
+        let rec = null;
+        if (window.TabrikCloud && typeof window.TabrikCloud.getCode === "function") {
+            rec = await window.TabrikCloud.getCode(c);
+        }
+        if (!rec) {
+            if (statusEl) statusEl.textContent = "❌ " + c + " kodi topilmadi.";
             return false;
         }
         if (statusEl) statusEl.textContent = "";
-        applyData(record);
+        applyGreeting(rec);
         if (typeof window.switchView === "function") window.switchView("editor");
         return true;
     };
-    const origSave = window.saveCustomCodeGreeting;
+
+    const prevSave = window.saveCustomCodeGreeting;
     window.saveCustomCodeGreeting = async function () {
         const inputEl = document.getElementById("customCodeInput");
-        const cleanCode = String((inputEl ? inputEl.value : "") || "TABRIK-777").trim().toUpperCase();
-        if (inputEl) inputEl.value = cleanCode;
-        if (typeof origSave === "function") { try { await origSave(); } catch (_) {} }
-        const payload = getPayload(cleanCode);
-        const map = readLocal();
-        map[cleanCode] = payload;
-        writeLocal(map);
+        const c = String((inputEl ? inputEl.value : "") || "TABRIK-777").trim().toUpperCase();
+        if (inputEl) inputEl.value = c;
+        if (typeof prevSave === "function") { try { await prevSave(); } catch (_) {} }
+        const payload = getPayload(c);
         if (window.TabrikCloud && typeof window.TabrikCloud.saveCode === "function") {
-            await window.TabrikCloud.saveCode(cleanCode, payload);
+            await window.TabrikCloud.saveCode(c, payload);
         }
         const box = document.getElementById("code-output-box");
         const txt = document.getElementById("final-code-text");
-        if (txt) txt.textContent = cleanCode;
+        if (txt) txt.textContent = c;
         if (box) box.classList.remove("hidden");
         await refreshProfile();
     };
-    const origRedeem = window.redeemCode;
+
+    const prevRedeem = window.redeemCode;
     window.redeemCode = async function () {
         const inputEl = document.getElementById("code-input");
-        const cleanCode = String((inputEl ? inputEl.value : "") || "").trim().toUpperCase();
+        const c = String((inputEl ? inputEl.value : "") || "").trim().toUpperCase();
         const statusEl = document.getElementById("redeem-status");
-        if (!cleanCode) {
+        if (!c) {
             if (statusEl) statusEl.textContent = "⚠️ Kodni kiriting.";
             return;
         }
-        const ok = await window.openSavedGreetingByCode(cleanCode);
-        if (!ok && typeof origRedeem === "function") { try { origRedeem(); } catch (_) {} }
+        const ok = await window.openSavedGreetingByCode(c);
+        if (!ok && typeof prevRedeem === "function") { try { prevRedeem(); } catch (_) {} }
     };
-    const origSwitch = window.switchView;
-    if (typeof origSwitch === "function") {
+
+    const prevSwitch = window.switchView;
+    if (typeof prevSwitch === "function") {
         window.switchView = function (viewName) {
-            origSwitch(viewName);
+            prevSwitch(viewName);
             if (viewName === "profile") refreshProfile();
         };
     }
-    window.addEventListener("DOMContentLoaded", function () { setTimeout(refreshProfile, 400); });
+
+    window.addEventListener("DOMContentLoaded", function () { setTimeout(refreshProfile, 350); });
 })();

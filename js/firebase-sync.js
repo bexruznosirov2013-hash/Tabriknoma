@@ -1,132 +1,148 @@
 ﻿(function () {
     const COLLECTION_NAME = "tabrik_codes";
-    const LOCAL_KEYS = [
-        "tabrik_studio_saved_v8",
-        "tabrik_studio_codes_v1",
-        "tabrikai_saved_codes"
-    ];
+    const LOCAL_KEYS = ["tabrik_studio_saved_v8", "tabrik_studio_codes_v1", "tabrikai_saved_codes"];
 
-    function normalizeCode(code) {
-        return (code || "").toString().trim().toUpperCase();
-    }
+    function norm(c) { return String(c || "").trim().toUpperCase(); }
 
-    function readLocalStore() {
-        for (const key of LOCAL_KEYS) {
+    function readStore() {
+        for (const k of LOCAL_KEYS) {
             try {
-                const raw = localStorage.getItem(key);
+                const raw = localStorage.getItem(k);
                 if (!raw) continue;
-                const parsed = JSON.parse(raw);
-                if (parsed && typeof parsed === "object") {
-                    return { key, data: parsed };
-                }
+                const p = JSON.parse(raw);
+                if (p && typeof p === "object") return { key: k, data: p };
             } catch (_) {}
         }
         return { key: LOCAL_KEYS[0], data: {} };
     }
 
-    function writeLocalRecord(code, payload) {
-        const cleanCode = normalizeCode(code);
-        if (!cleanCode) return;
-        const { key, data } = readLocalStore();
+    function writeLocal(code, payload) {
+        const c = norm(code);
+        if (!c) return;
+        const { key, data } = readStore();
+        const item = Object.assign({}, payload, { code: c, updatedAt: Date.now() });
         if (Array.isArray(data)) {
-            const idx = data.findIndex(item => normalizeCode(item && (item.code || item.id)) === cleanCode);
-            const entry = Object.assign({}, payload, { code: cleanCode, updatedAt: Date.now() });
-            if (idx >= 0) data[idx] = entry;
-            else data.push(entry);
+            const i = data.findIndex(x => norm(x && (x.code || x.id)) === c);
+            if (i >= 0) data[i] = item; else data.push(item);
             localStorage.setItem(key, JSON.stringify(data));
         } else {
-            data[cleanCode] = Object.assign({}, payload, { code: cleanCode, updatedAt: Date.now() });
+            data[c] = item;
             localStorage.setItem(key, JSON.stringify(data));
         }
     }
 
-    function readLocalRecord(code) {
-        const cleanCode = normalizeCode(code);
-        if (!cleanCode) return null;
-        const { data } = readLocalStore();
-        if (Array.isArray(data)) {
-            return data.find(item => normalizeCode(item && (item.code || item.id)) === cleanCode) || null;
+    function readLocal(code) {
+        const c = norm(code);
+        if (!c) return null;
+        try {
+            for (let i = 0; i < localStorage.length; i++) {
+                const k = localStorage.key(i);
+                const raw = localStorage.getItem(k);
+                if (!raw) continue;
+                let p = null;
+                try { p = JSON.parse(raw); } catch (_) { continue; }
+                if (!p || typeof p !== "object") continue;
+                if (Array.isArray(p)) {
+                    const hit = p.find(x => x && norm(x.code || x.id) === c);
+                    if (hit) return hit;
+                } else {
+                    if (p[c] && typeof p[c] === "object") return Object.assign({ code: c }, p[c]);
+                    for (const [ek, ev] of Object.entries(p)) {
+                        if (norm(ek) === c && ev && typeof ev === "object") return Object.assign({ code: c }, ev);
+                        if (ev && typeof ev === "object" && norm(ev.code) === c) return Object.assign({ code: c }, ev);
+                    }
+                }
+            }
+        } catch (_) {}
+        return null;
+    }
+
+    async function ensureDb() {
+        if (!window.tabrikDB) return null;
+        try {
+            if (typeof window.tabrikDB.enableNetwork === "function") {
+                await window.tabrikDB.enableNetwork();
+            }
+        } catch (_) {}
+        return window.tabrikDB;
+    }
+
+    function fitDocSize(obj) {
+        try {
+            const copy = JSON.parse(JSON.stringify(obj));
+            if (Array.isArray(copy.slides)) {
+                copy.slides = copy.slides.map(s => {
+                    if (s && typeof s.image === "string" && s.image.length > 220000) {
+                        return Object.assign({}, s, { image: "" });
+                    }
+                    return s;
+                });
+            }
+            return copy;
+        } catch (_) {
+            return obj;
         }
-        return data[cleanCode] || null;
     }
 
     window.TabrikCloud = {
         async saveCode(code, payload) {
-            const cleanCode = normalizeCode(code);
-            if (!cleanCode) throw new Error("Kod bo'sh bo'lmasligi kerak.");
-
-            const record = Object.assign({}, payload, {
-                code: cleanCode,
-                updatedAt: Date.now()
-            });
-
-            writeLocalRecord(cleanCode, record);
-
-            if (window.tabrikDB) {
-                await window.tabrikDB
-                    .collection(COLLECTION_NAME)
-                    .doc(cleanCode)
-                    .set(record, { merge: true });
+            const c = norm(code);
+            if (!c) throw new Error("Kod bo'sh bo'lmasligi kerak.");
+            const record = Object.assign({}, payload, { code: c, updatedAt: Date.now() });
+            writeLocal(c, record);
+            const db = await ensureDb();
+            if (db) {
+                try {
+                    await db.collection(COLLECTION_NAME).doc(c).set(fitDocSize(record), { merge: true });
+                } catch (_) {}
             }
-
             return record;
         },
-
         async getCode(code) {
-            const cleanCode = normalizeCode(code);
-            if (!cleanCode) return null;
-
-            if (window.tabrikDB) {
+            const c = norm(code);
+            if (!c) return null;
+            const db = await ensureDb();
+            if (db) {
                 try {
-                    const snap = await window.tabrikDB
-                        .collection(COLLECTION_NAME)
-                        .doc(cleanCode)
-                        .get();
-                    if (snap.exists) {
-                        const cloudData = snap.data();
-                        writeLocalRecord(cleanCode, cloudData);
-                        return cloudData;
+                    const snap = await Promise.race([
+                        db.collection(COLLECTION_NAME).doc(c).get(),
+                        new Promise((_, rej) => setTimeout(() => rej(new Error("timeout")), 3500))
+                    ]);
+                    if (snap && snap.exists) {
+                        const d = snap.data();
+                        writeLocal(c, d);
+                        return d;
                     }
-                } catch (err) {
-                    console.warn("Firestore o'qishda xato, lokal xotira tekshirilmoqda:", err);
-                }
+                } catch (_) {}
             }
-
-            return readLocalRecord(cleanCode);
+            return readLocal(c);
         },
-
         async listCodes() {
             const merged = new Map();
-            const { data } = readLocalStore();
-
+            const { data } = readStore();
             if (Array.isArray(data)) {
-                data.forEach(item => {
-                    const c = normalizeCode(item && (item.code || item.id));
-                    if (c) merged.set(c, Object.assign({}, item, { code: c }));
-                });
+                data.forEach(x => { const c = norm(x && (x.code || x.id)); if (c) merged.set(c, Object.assign({}, x, { code: c })); });
             } else if (data && typeof data === "object") {
                 Object.entries(data).forEach(([k, v]) => {
-                    const c = normalizeCode(k || (v && v.code));
-                    if (c && v && typeof v === "object") {
-                        merged.set(c, Object.assign({}, v, { code: c }));
-                    }
+                    const c = norm(k || (v && v.code));
+                    if (c && v && typeof v === "object") merged.set(c, Object.assign({}, v, { code: c }));
                 });
             }
-
-            if (window.tabrikDB) {
+            const db = await ensureDb();
+            if (db) {
                 try {
-                    const querySnap = await window.tabrikDB.collection(COLLECTION_NAME).get();
-                    querySnap.forEach(doc => {
-                        const c = normalizeCode(doc.id);
-                        const docData = doc.data() || {};
-                        merged.set(c, Object.assign({}, docData, { code: c }));
-                        writeLocalRecord(c, docData);
+                    const qs = await Promise.race([
+                        db.collection(COLLECTION_NAME).get(),
+                        new Promise((_, rej) => setTimeout(() => rej(new Error("timeout")), 3500))
+                    ]);
+                    qs.forEach(doc => {
+                        const c = norm(doc.id);
+                        const d = doc.data() || {};
+                        merged.set(c, Object.assign({}, d, { code: c }));
+                        writeLocal(c, d);
                     });
-                } catch (err) {
-                    console.warn("Firestore ro'yxatini olishda xato:", err);
-                }
+                } catch (_) {}
             }
-
             return Array.from(merged.values()).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
         }
     };
