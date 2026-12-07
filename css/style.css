@@ -63,6 +63,8 @@ html, body {
 }
 .sound-btn.muted { background: #374151; color: #d1d5db; }
 
+.mobile-bottom-nav { display: none; }
+
 .container { max-width: 1580px; margin: 28px auto; padding: 0 24px; width: 100%; }
 .hidden { display: none !important; }
 
@@ -470,61 +472,137 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: #fb7185
 .cinema-controls .auto-btn { background: #059669; }
 .cinema-controls .auto-btn.paused { background: #374151; color: #d1d5db; }
 
-/* TELEFON OYNASIGA ANIQ MOSLASH (PC TARTIBI SAQLANGAN HOLDA) */
+/* KICHIK TELEFON EKRANIGA MOSLASH + PASTKI MENYU */
 @media (max-width: 768px) {
-    html, body { font-size: 14px; }
-    .navbar { padding: 10px 12px; gap: 8px; }
-    .logo { font-size: 1.15rem; gap: 6px; }
-    .badge-pro { font-size: 0.62rem; padding: 3px 8px; }
-    .nav-tabs { gap: 6px; width: 100%; justify-content: flex-start; }
-    .tab-btn { padding: 7px 10px; font-size: 0.78rem; border-radius: 9px; }
-    .sound-btn { padding: 7px 10px; font-size: 0.78rem; border-radius: 9px; }
+    html, body {
+        font-size: 13px;
+        padding-bottom: 68px;
+    }
 
-    .container { margin: 14px auto; padding: 0 12px; }
-    .hero-banner { margin-bottom: 18px; }
-    .hero-banner h1 { font-size: 1.48rem; line-height: 1.25; }
-    .hero-banner p { font-size: 0.88rem; margin-bottom: 14px; }
-    .filter-bar { gap: 6px; }
-    .filter-chip { padding: 7px 12px; font-size: 0.8rem; }
+    .navbar {
+        padding: 9px 12px;
+        gap: 8px;
+    }
+    .logo { font-size: 1.08rem; gap: 6px; }
+    .badge-pro { font-size: 0.58rem; padding: 2px 7px; }
+    .nav-tabs .tab-btn { display: none; }
+    .nav-tabs { gap: 6px; width: auto; }
+    .sound-btn { padding: 6px 10px; font-size: 0.74rem; border-radius: 8px; }
+
+    .mobile-bottom-nav {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        position: fixed;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        background: rgba(11, 16, 29, 0.97);
+        border-top: 1px solid var(--border);
+        padding: 5px 4px calc(5px + env(safe-area-inset-bottom));
+        z-index: 250;
+        backdrop-filter: blur(10px);
+    }
+
+    .mob-nav-btn {
+        background: transparent;
+        border: none;
+        color: var(--muted);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 2px;
+        padding: 4px 2px;
+        border-radius: 9px;
+        cursor: pointer;
+    }
+
+    .mob-nav-btn span { font-size: 1.05rem; line-height: 1; }
+    .mob-nav-btn small { font-size: 0.68rem; font-weight: 700; }
+    .mob-nav-btn.active {
+        background: rgba(225, 29, 72, 0.18);
+        color: #fb7185;
+    }
+
+    .container { margin: 12px auto; padding: 0 10px; }
+    .hero-banner { margin-bottom: 14px; }
+    .hero-banner h1 { font-size: 1.32rem; line-height: 1.25; }
+    .hero-banner p { font-size: 0.82rem; margin-bottom: 10px; }
+    .filter-bar { gap: 5px; }
+    .filter-chip { padding: 6px 10px; font-size: 0.74rem; }
 
     .gallery-grid, .profile-grid {
         grid-template-columns: 1fr;
-        gap: 14px;
+        gap: 11px;
     }
-    .card-photo-header { height: 140px; }
-    .card-content { padding: 14px; gap: 8px; }
-    .card-content h3 { font-size: 1.2rem; }
-    .card-content p { font-size: 0.82rem; }
-    .card-action { padding: 9px; font-size: 0.85rem; }
+    .card-photo-header { height: 122px; }
+    .card-content { padding: 11px; gap: 6px; }
+    .card-content h3 { font-size: 1.08rem; }
+    .card-content p { font-size: 0.78rem; }
+    .card-action { padding: 8px; font-size: 0.8rem; }
 
-    .glass-card { padding: 16px; border-radius: 16px; }
-    .card-header h2 { font-size: 1.15rem; }
-    input, select, textarea { padding: 9px 11px; font-size: 0.9rem; border-radius: 9px; }
-    .btn { padding: 10px 12px; font-size: 0.86rem; border-radius: 9px; }
-    .export-grid { grid-template-columns: 1fr; gap: 8px; }
+    .glass-card { padding: 13px; border-radius: 14px; }
+    .card-header h2 { font-size: 1.05rem; }
+    input, select, textarea { padding: 8px 10px; font-size: 0.86rem; border-radius: 8px; }
+    .btn { padding: 9px 11px; font-size: 0.82rem; border-radius: 8px; }
+    .export-grid { grid-template-columns: 1fr; gap: 7px; }
     .full-span { grid-column: span 1; }
 
-    .preview-toolbar { padding: 10px; gap: 8px; }
-    .slide-dots { gap: 5px; }
-    .dot-btn { padding: 6px 9px; font-size: 0.75rem; }
-    .play-full-btn { padding: 7px 11px; font-size: 0.8rem; }
+    /* Slayd toolbar va kichik slayd sahnasi */
+    .preview-toolbar { padding: 8px; gap: 6px; border-radius: 12px; margin-bottom: 10px; }
+    .slide-dots { gap: 4px; }
+    .dot-btn { padding: 5px 8px; font-size: 0.7rem; border-radius: 7px; }
+    .play-full-btn { padding: 6px 10px; font-size: 0.74rem; }
 
-    .live-stage { min-height: 430px; padding: 14px; border-radius: 16px; }
-    .photo-card-layout { padding: 16px; border-radius: 16px; }
-    .slide-photo-frame { max-height: 175px; border-radius: 12px; margin-bottom: 12px; }
-    .stage-badge { font-size: 0.74rem; padding: 5px 11px; margin-bottom: 8px; }
-    .stage-title { font-size: 1.55rem; margin-bottom: 8px; }
-    .stage-body { font-size: 0.95rem; line-height: 1.55; }
-    .stage-sender { font-size: 0.9rem; margin-top: 12px; }
-    .fly-item { font-size: 1.45rem !important; }
+    .live-stage {
+        min-height: 330px;
+        padding: 10px;
+        border-radius: 14px;
+    }
+    .photo-card-layout {
+        padding: 12px;
+        border-radius: 14px;
+    }
+    .slide-photo-frame {
+        max-height: 125px;
+        border-radius: 10px;
+        margin-bottom: 9px;
+    }
+    .no-photo-banner {
+        padding: 7px 10px;
+        font-size: 0.76rem;
+        margin-bottom: 9px;
+        border-radius: 9px;
+    }
+    .stage-badge {
+        font-size: 0.66rem;
+        padding: 3px 8px;
+        margin-bottom: 6px;
+    }
+    .stage-title {
+        font-size: 1.22rem;
+        margin-bottom: 6px;
+        line-height: 1.2;
+    }
+    .stage-body {
+        font-size: 0.82rem;
+        line-height: 1.42;
+    }
+    .stage-sender {
+        font-size: 0.8rem;
+        margin-top: 8px;
+    }
+    .fly-item { font-size: 1.15rem !important; }
 
-    .redeem-box { margin: 24px auto; padding: 20px 14px; }
-    .redeem-form { flex-direction: column; }
-    .redeem-form input { font-size: 1rem; }
+    .redeem-box { margin: 18px auto; padding: 16px 12px; }
+    .redeem-form { flex-direction: column; gap: 8px; }
+    .redeem-form input { font-size: 0.95rem; }
 
-    .cinema-stage { padding: 54px 12px 74px; align-items: flex-start; }
-    .cinema-stage .photo-card-layout { margin: auto; padding: 16px; }
-    .cinema-stage .slide-photo-frame { max-height: 165px; margin-bottom: 12px; }
-    .cinema-stage .stage-title { font-size: 1.45rem; }
-    .cinema-stage .stage-body { font-size: 0.92rem; line-height: 1.5; }
+    .cinema-stage { padding: 46px 10px 66px; align-items: center; }
+    .cinema-stage .photo-card-layout { padding: 12px; }
+    .cinema-stage .slide-photo-frame { max-height: 120px; margin-bottom: 8px; }
+    .cinema-stage .stage-title { font-size: 1.18rem; }
+    .cinema-stage .stage-body { font-size: 0.8rem; line-height: 1.4; }
+    .cinema-controls { bottom: 10px; padding: 6px 10px; gap: 6px; }
+    .cinema-controls button { padding: 5px 9px; font-size: 0.72rem; }
 }

@@ -183,6 +183,26 @@
         </div>
     </section>
 
+    <!-- TELEFON UCHUN PASTKI MENYU -->
+    <nav class="mobile-bottom-nav" aria-label="Telefon menyusi">
+        <button class="mob-nav-btn active" data-mob-view="gallery" onclick="switchView('gallery')">
+            <span>🖼️</span>
+            <small>Shablon</small>
+        </button>
+        <button class="mob-nav-btn" data-mob-view="editor" onclick="switchView('editor')">
+            <span>🎨</span>
+            <small>Slaydlar</small>
+        </button>
+        <button class="mob-nav-btn" data-mob-view="profile" onclick="switchView('profile')">
+            <span>👤</span>
+            <small>Profil</small>
+        </button>
+        <button class="mob-nav-btn" data-mob-view="redeem" onclick="switchView('redeem')">
+            <span>🔑</span>
+            <small>Kod</small>
+        </button>
+    </nav>
+
     <!-- TO'LIQ EKRANLI ANIMATSIYALI SLAYD-SHOU (10 SONIYA AVTO) -->
     <div id="cinema-modal" class="cinema-modal hidden">
         <button class="cinema-close" onclick="closeFullscreen()">✖ Yopish</button>
@@ -197,5 +217,18 @@
 
     <canvas id="exportCanvas" width="1280" height="720" style="display:none;"></canvas>
     <script src="js/app.js"></script>
+    <script>
+        (function syncMobileNav() {
+            const origSwitch = window.switchView;
+            if (typeof origSwitch === 'function') {
+                window.switchView = function(viewName) {
+                    origSwitch(viewName);
+                    document.querySelectorAll('.mob-nav-btn').forEach(btn => {
+                        btn.classList.toggle('active', btn.dataset.mobView === viewName);
+                    });
+                };
+            }
+        })();
+    </script>
 </body>
 </html>
