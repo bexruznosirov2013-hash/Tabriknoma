@@ -738,134 +738,512 @@ renderGallery();
 generateAITextForAll(false);
 renderProfileList();
 
-/* === UNIFIED CLOUD SAVE & REDEEM BRIDGE === */
+/* === TABRIKAI STUDIO PRO: PER-SLIDE DESIGN, STUDENT TEMPLATES, BIRTHDAY MELODY, FIREWORKS & VIEWER === */
 (function () {
-    function getPayload(codeOverride) {
-        const rawCode = (codeOverride !== undefined && codeOverride !== null)
-            ? codeOverride
-            : (document.getElementById("customCodeInput") ? document.getElementById("customCodeInput").value : "TABRIK-777");
-        const c = String(rawCode || "TABRIK-777").trim().toUpperCase();
-        return {
-            code: c,
-            occasion: document.getElementById("occasion") ? document.getElementById("occasion").value : "Tug'ilgan kun",
-            recipientRole: document.getElementById("recipientRole") ? document.getElementById("recipientRole").value : "Qadrdonim",
-            recipientName: document.getElementById("recipientName") ? document.getElementById("recipientName").value : "",
-            senderName: document.getElementById("senderName") ? document.getElementById("senderName").value : "",
-            animStyle: document.getElementById("animStyle") ? document.getElementById("animStyle").value : "anim-wow",
-            slides: Array.isArray(window.slides) ? window.slides : (Array.isArray(window.currentSlides) ? window.currentSlides : []),
-            savedAt: Date.now()
-        };
-    }
+    const SLIDE_THEMES = [
+        { id: "royal-indigo", label: "Qirollik Binafsha", bg: "linear-gradient(135deg, #1e1b4b, #4338ca, #7e22ce)", anim: "ts-anim-zoom", animLabel: "Kattalashib kirish" },
+        { id: "sunset-rose", label: "Quyoshli Pushti", bg: "linear-gradient(135deg, #831843, #db2777, #f97316)", anim: "ts-anim-rise", animLabel: "Pastdan ko'tarilish" },
+        { id: "emerald-gold", label: "Zumrad va Oltin", bg: "linear-gradient(135deg, #064e3b, #0d9488, #d97706)", anim: "ts-anim-flip", animLabel: "Aylanib ochilish" },
+        { id: "ocean-neon", label: "Tungi Ummon", bg: "linear-gradient(135deg, #0f172a, #0284c7, #2563eb)", anim: "ts-anim-pulse", animLabel: "Yorqin ko'rinish" }
+    ];
 
-    function applyGreeting(data) {
-        if (!data || typeof data !== "object") return false;
-        ["occasion", "recipientRole", "recipientName", "senderName", "animStyle"].forEach(id => {
-            const el = document.getElementById(id);
-            if (el && data[id] !== undefined) el.value = data[id];
-        });
-        if (Array.isArray(data.slides) && data.slides.length > 0) {
-            window.slides = data.slides;
-            window.currentSlides = data.slides;
-            if (typeof window.currentSlideIndex === "number") window.currentSlideIndex = 0;
-        }
-        if (typeof window.renderCurrentSlide === "function") window.renderCurrentSlide(true);
-        if (typeof window.renderSlideDots === "function") window.renderSlideDots();
-        return true;
-    }
-
-    async function refreshProfile() {
-        const listEl = document.getElementById("profile-list");
-        if (!listEl || !window.TabrikCloud || typeof window.TabrikCloud.listCodes !== "function") return;
-        const items = await window.TabrikCloud.listCodes();
-        if (!Array.isArray(items) || !items.length) return;
-        listEl.innerHTML = items.map(item => {
-            const c = String(item.code || "").toUpperCase().replace(/"/g, "&quot;");
-            const title = [item.occasion, item.recipientRole, item.recipientName].filter(Boolean).join(" • ") || "Tabriknoma";
-            const sub = item.senderName ? "Kimdan: " + item.senderName : "Saqlangan kod";
-            return '<div class="profile-item-card"><div><span class="profile-code-tag">' + c + '</span><h3 style="margin-top:10px;font-size:1.1rem;">' + title + '</h3><p class="profile-meta">' + sub + '</p></div><div class="profile-actions"><button class="btn primary-btn" onclick="openSavedGreetingByCode(\'' + c + '\')">▶ Ochish</button><button class="btn secondary-btn" onclick="copyCodeValue(\'' + c + '\')">📋 Nusxa</button></div></div>';
-        }).join("");
-    }
-
-    window.copyCodeValue = function (code) {
-        if (code && navigator.clipboard) navigator.clipboard.writeText(String(code).toUpperCase()).catch(function () {});
-    };
-
-    window.openSavedGreetingByCode = async function (rawCode) {
-        const c = String(rawCode || "").trim().toUpperCase();
-        const statusEl = document.getElementById("redeem-status");
-        if (!c) {
-            if (statusEl) statusEl.textContent = "⚠️ Kodni kiriting.";
-            return false;
-        }
-        if (statusEl) statusEl.textContent = "⏳ Qidirilmoqda...";
-        let rec = null;
-        if (window.TabrikCloud && typeof window.TabrikCloud.getCode === "function") {
-            rec = await window.TabrikCloud.getCode(c);
-        }
-        if (!rec) {
-            const errTxt = (window.TabrikCloud && window.TabrikCloud.lastError) ? (" (" + window.TabrikCloud.lastError + ")") : "";
-            if (statusEl) statusEl.textContent = "❌ " + c + " kodi topilmadi." + errTxt;
-            return false;
-        }
-        if (statusEl) statusEl.textContent = "";
-        applyGreeting(rec);
-        if (typeof window.switchView === "function") window.switchView("editor");
-        return true;
-    };
-
-    const prevSave = window.saveCustomCodeGreeting;
-    window.saveCustomCodeGreeting = async function () {
-        const inputEl = document.getElementById("customCodeInput");
-        const c = String((inputEl ? inputEl.value : "") || "TABRIK-777").trim().toUpperCase();
-        if (inputEl) inputEl.value = c;
-        if (typeof prevSave === "function") { try { await prevSave(); } catch (_) {} }
-        const payload = getPayload(c);
-        let res = { cloud: false, error: "" };
-        if (window.TabrikCloud && typeof window.TabrikCloud.saveCode === "function") {
-            res = await window.TabrikCloud.saveCode(c, payload);
-        }
-        const box = document.getElementById("code-output-box");
-        const txt = document.getElementById("final-code-text");
-        if (txt) txt.textContent = c;
-        if (box) {
-            box.classList.remove("hidden");
-            let badge = document.getElementById("cloud-sync-badge");
-            if (!badge) {
-                badge = document.createElement("p");
-                badge.id = "cloud-sync-badge";
-                badge.style.marginTop = "8px";
-                badge.style.fontSize = "0.9rem";
-                box.appendChild(badge);
+    function defaultStudentSlides() {
+        return [
+            {
+                title: "1-Slayd: Kirish va Mavzu",
+                text: "Bu yerga mavzu yoki samimiy tabrik sarlavhasini yozing.",
+                image: "",
+                themeId: "royal-indigo",
+                anim: "ts-anim-zoom",
+                isFinal: false
+            },
+            {
+                title: "2-Slayd: Asosiy Fikr",
+                text: "Eng muhim fikr yoki tilakni qisqa va ravon yozing.",
+                image: "",
+                themeId: "sunset-rose",
+                anim: "ts-anim-rise",
+                isFinal: false
+            },
+            {
+                title: "3-Slayd: Muhim Fakt / Misol",
+                text: "O'quv misoli, qiziqarli fakt yoki esdalik voqeani kiriting.",
+                image: "",
+                themeId: "emerald-gold",
+                anim: "ts-anim-flip",
+                isFinal: false
+            },
+            {
+                title: "4-Slayd: Yakun va Salyut!",
+                text: "Barcha ezgu tilaklar va yakuniy xulosa shu yerda porlaydi!",
+                image: "",
+                themeId: "ocean-neon",
+                anim: "ts-anim-pulse",
+                isFinal: true
             }
-            if (res && res.cloud) {
-                badge.textContent = "☁️ Firebase bulut bazasiga saqlandi (boshqa qurilmada ham ochiladi).";
+        ];
+    }
+
+    let state = {
+        code: "TABRIK-2026",
+        occasion: "Tug'ilgan kun",
+        recipientName: "",
+        senderName: "",
+        slides: defaultStudentSlides(),
+        activeIndex: 0,
+        viewerMode: false,
+        soundEnabled: true
+    };
+
+    // Web Audio API: Happy Birthday to You kuyi
+    function playHappyBirthdayMelody() {
+        if (!state.soundEnabled) return;
+        try {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (!AudioCtx) return;
+            if (!window.__tsAudioCtx) window.__tsAudioCtx = new AudioCtx();
+            const ctx = window.__tsAudioCtx;
+            if (ctx.state === "suspended") ctx.resume();
+
+            // G4, G4, A4, G4, C5, B4 | G4, G4, A4, G4, D5, C5
+            const notes = [
+                [392.00, 0.28], [392.00, 0.28], [440.00, 0.52], [392.00, 0.52], [523.25, 0.52], [493.88, 0.90],
+                [392.00, 0.28], [392.00, 0.28], [440.00, 0.52], [392.00, 0.52], [587.33, 0.52], [523.25, 0.90],
+                [392.00, 0.28], [392.00, 0.28], [783.99, 0.52], [659.25, 0.52], [523.25, 0.52], [493.88, 0.52], [440.00, 0.85],
+                [698.46, 0.28], [698.46, 0.28], [659.25, 0.52], [523.25, 0.52], [587.33, 0.52], [523.25, 1.05]
+            ];
+
+            let t = ctx.currentTime + 0.05;
+            notes.forEach(([freq, dur]) => {
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = "triangle";
+                osc.frequency.setValueAtTime(freq, t);
+                gain.gain.setValueAtTime(0.001, t);
+                gain.gain.exponentialRampToValueAtTime(0.14, t + 0.03);
+                gain.gain.exponentialRampToValueAtTime(0.0008, t + dur);
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.start(t);
+                osc.stop(t + dur + 0.02);
+                t += dur + 0.04;
+            });
+        } catch (_) {}
+    }
+
+    function playFireworkPop() {
+        if (!state.soundEnabled) return;
+        try {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (!AudioCtx || !window.__tsAudioCtx) return;
+            const ctx = window.__tsAudioCtx;
+            const t = ctx.currentTime;
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = "sine";
+            osc.frequency.setValueAtTime(180 + Math.random() * 140, t);
+            osc.frequency.exponentialRampToValueAtTime(42, t + 0.22);
+            gain.gain.setValueAtTime(0.12, t);
+            gain.gain.exponentialRampToValueAtTime(0.001, t + 0.23);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(t);
+            osc.stop(t + 0.24);
+        } catch (_) {}
+    }
+
+    // Final salyut portlash effekti
+    function triggerGrandFireworks() {
+        const canvas = document.getElementById("ts-fireworks-canvas");
+        if (!canvas) return;
+        const ctx = canvas.getContext("2d");
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+        canvas.style.display = "block";
+
+        const particles = [];
+        const colors = ["#fbbf24", "#f472b6", "#38bdf8", "#4ade80", "#c084fc", "#fb7185"];
+
+        function spawnBurst(cx, cy) {
+            playFireworkPop();
+            for (let i = 0; i < 42; i++) {
+                const angle = (Math.PI * 2 * i) / 42 + (Math.random() - 0.5) * 0.2;
+                const speed = 2.2 + Math.random() * 5.2;
+                particles.push({
+                    x: cx,
+                    y: cy,
+                    vx: Math.cos(angle) * speed,
+                    vy: Math.sin(angle) * speed,
+                    alpha: 1,
+                    size: 2.5 + Math.random() * 3.5,
+                    color: colors[Math.floor(Math.random() * colors.length)],
+                    gravity: 0.08
+                });
+            }
+        }
+
+        let bursts = 0;
+        const burstTimer = setInterval(() => {
+            spawnBurst(
+                canvas.width * (0.18 + Math.random() * 0.64),
+                canvas.height * (0.18 + Math.random() * 0.42)
+            );
+            bursts++;
+            if (bursts >= 6) clearInterval(burstTimer);
+        }, 420);
+
+        let frames = 0;
+        function tick() {
+            frames++;
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            for (let i = particles.length - 1; i >= 0; i--) {
+                const p = particles[i];
+                p.x += p.vx;
+                p.y += p.vy;
+                p.vy += p.gravity;
+                p.alpha -= 0.016;
+                if (p.alpha <= 0) {
+                    particles.splice(i, 1);
+                    continue;
+                }
+                ctx.globalAlpha = Math.max(0, p.alpha);
+                ctx.fillStyle = p.color;
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            ctx.globalAlpha = 1;
+            if (frames < 220 || particles.length > 0) {
+                requestAnimationFrame(tick);
             } else {
-                badge.textContent = "⚠️ Faqat shu qurilmaga saqlandi. Firebase xatosi: " + ((res && res.error) || "Firestore yoqilmagan yoki Rules yopiq");
+                canvas.style.display = "none";
             }
         }
-        await refreshProfile();
-    };
-
-    const prevRedeem = window.redeemCode;
-    window.redeemCode = async function () {
-        const inputEl = document.getElementById("code-input");
-        const c = String((inputEl ? inputEl.value : "") || "").trim().toUpperCase();
-        const statusEl = document.getElementById("redeem-status");
-        if (!c) {
-            if (statusEl) statusEl.textContent = "⚠️ Kodni kiriting.";
-            return;
-        }
-        const ok = await window.openSavedGreetingByCode(c);
-        if (!ok && typeof prevRedeem === "function") { try { prevRedeem(); } catch (_) {} }
-    };
-
-    const prevSwitch = window.switchView;
-    if (typeof prevSwitch === "function") {
-        window.switchView = function (viewName) {
-            prevSwitch(viewName);
-            if (viewName === "profile") refreshProfile();
-        };
+        requestAnimationFrame(tick);
     }
 
-    window.addEventListener("DOMContentLoaded", function () { setTimeout(refreshProfile, 350); });
+    function readImageFile(file, cb) {
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = function (ev) {
+            const img = new Image();
+            img.onload = function () {
+                const maxW = 720;
+                const scale = img.width > maxW ? (maxW / img.width) : 1;
+                const c = document.createElement("canvas");
+                c.width = Math.round(img.width * scale);
+                c.height = Math.round(img.height * scale);
+                const g = c.getContext("2d");
+                g.drawImage(img, 0, 0, c.width, c.height);
+                cb(c.toDataURL("image/jpeg", 0.72));
+            };
+            img.src = ev.target.result;
+        };
+        reader.readAsDataURL(file);
+    }
+
+    function buildUI() {
+        if (document.getElementById("ts-studio-root")) return;
+        const host = document.createElement("div");
+        host.id = "ts-studio-root";
+        host.className = "ts-shell";
+        host.innerHTML = 
+            <div class="ts-top-bar ts-editor-only">
+                <div style="width:100%;display:flex;flex-wrap:wrap;gap:10px;align-items:center;">
+                    <input id="ts-code-input" class="ts-field" style="flex:1 1 170px;" placeholder="KOD (masalan: SIN-7E-1)" />
+                    <select id="ts-occasion-select" class="ts-field" style="flex:1 1 170px;">
+                        <option value="Tug'ilgan kun">🎂 Tug'ilgan kun</option>
+                        <option value="O'quv loyihasi">📚 O'quv loyihasi</option>
+                        <option value="Bayram tabrigi">🎉 Bayram tabrigi</option>
+                        <option value="Minnetdorlik">💐 Minnetdorlik</option>
+                    </select>
+                </div>
+                <div class="ts-pill-row">
+                    <button id="ts-save-btn" class="ts-btn">☁️ Kod bilan saqlash</button>
+                    <button id="ts-view-link-btn" class="ts-btn gold">▶ Faqat ko'rish (Viewer)</button>
+                    <button id="ts-reset-student-btn" class="ts-btn sec">📝 O'quvchi shabloni</button>
+                </div>
+                <div id="ts-status-banner" style="width:100%;font-weight:700;padding:4px 2px;"></div>
+            </div>
+
+            <div class="ts-preview-wrap" id="ts-preview-stage">
+                <div class="ts-slide-bg" id="ts-slide-bg"></div>
+                <div class="ts-slide-overlay" id="ts-slide-anim-box">
+                    <div id="ts-slide-kicker" style="font-size:0.88rem;opacity:.9;letter-spacing:.4px;"></div>
+                    <h2 class="ts-slide-title" id="ts-slide-title"></h2>
+                    <img id="ts-slide-img" class="ts-slide-img" style="display:none;" alt="Slayd rasmi" />
+                    <p class="ts-slide-text" id="ts-slide-text"></p>
+                    <div class="ts-nav-row">
+                        <button class="ts-btn sec" id="ts-prev-btn">⬅️ Oldingi</button>
+                        <button class="ts-btn gold" id="ts-music-btn">🎵 Kuy / Salyut</button>
+                        <button class="ts-btn" id="ts-fullscreen-btn">⛶ To'liq ekran</button>
+                        <button class="ts-btn sec" id="ts-next-btn">Keyingi ➡️</button>
+                    </div>
+                    <div class="ts-dots" id="ts-dots"></div>
+                </div>
+            </div>
+
+            <div class="ts-editor-only" style="margin-top:16px;">
+                <h3 style="margin:0 0 6px;">Slayd kartochkalari (har biriga alohida rasm, dizayn va ochilish)</h3>
+                <p style="margin:0 0 12px;opacity:.82;font-size:0.95rem;">O'quvchilar tayyor katakchalarga matn va rasmni darhol kiritishi mumkin — ortiqcha menyular yo'q.</p>
+                <div class="ts-grid-cards" id="ts-cards-grid"></div>
+            </div>
+        ;
+        document.body.prepend(host);
+
+        document.getElementById("ts-code-input").value = state.code;
+        document.getElementById("ts-code-input").addEventListener("input", e => {
+            state.code = String(e.target.value || "").trim().toUpperCase();
+        });
+        document.getElementById("ts-occasion-select").addEventListener("change", e => {
+            state.occasion = e.target.value;
+            renderStage();
+        });
+        document.getElementById("ts-prev-btn").addEventListener("click", () => goSlide(state.activeIndex - 1));
+        document.getElementById("ts-next-btn").addEventListener("click", () => goSlide(state.activeIndex + 1));
+        document.getElementById("ts-music-btn").addEventListener("click", () => {
+            if (state.occasion.toLowerCase().includes("tug") || state.activeIndex === state.slides.length - 1) {
+                playHappyBirthdayMelody();
+                triggerGrandFireworks();
+            } else {
+                playHappyBirthdayMelody();
+            }
+        });
+        document.getElementById("ts-fullscreen-btn").addEventListener("click", () => {
+            const stage = document.getElementById("ts-preview-stage");
+            if (document.fullscreenElement) {
+                document.exitFullscreen().catch(() => {});
+            } else if (stage && stage.requestFullscreen) {
+                stage.requestFullscreen().catch(() => {});
+            }
+        });
+        document.getElementById("ts-reset-student-btn").addEventListener("click", () => {
+            state.slides = defaultStudentSlides();
+            state.activeIndex = 0;
+            renderCards();
+            renderStage();
+            setStatus("📝 4 ta tayyor o'quvchi slaydi yuklandi — shunchaki to'ldiring!");
+        });
+        document.getElementById("ts-save-btn").addEventListener("click", saveCurrentCode);
+        document.getElementById("ts-view-link-btn").addEventListener("click", () => {
+            const c = encodeURIComponent(state.code || "TABRIK-2026");
+            const url = new URL(window.location.href);
+            url.searchParams.set("code", state.code || "TABRIK-2026");
+            url.searchParams.set("view", "1");
+            window.open(url.toString(), "_blank");
+        });
+
+        renderCards();
+        renderStage();
+    }
+
+    function setStatus(msg) {
+        const el = document.getElementById("ts-status-banner");
+        if (el) el.textContent = msg;
+    }
+
+    function renderCards() {
+        const grid = document.getElementById("ts-cards-grid");
+        if (!grid) return;
+        grid.innerHTML = "";
+
+        state.slides.forEach((sl, idx) => {
+            const theme = SLIDE_THEMES.find(t => t.id === sl.themeId) || SLIDE_THEMES[idx % SLIDE_THEMES.length];
+            const card = document.createElement("div");
+            card.className = "ts-slide-card";
+
+            const themeOpts = SLIDE_THEMES.map(t =>
+                <option value="" ></option>
+            ).join("");
+
+            const animOpts = SLIDE_THEMES.map(t =>
+                <option value="" ></option>
+            ).join("");
+
+            card.innerHTML = 
+                <div class="ts-card-head">
+                    <span>Slayd #</span>
+                    <span class="ts-badge"></span>
+                </div>
+                <input class="ts-field ts-in-title" placeholder="Slayd sarlavhasi..." value="" />
+                <textarea class="ts-field ts-in-text" placeholder="Slayd matnini yozing..."></textarea>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                    <select class="ts-field ts-in-theme" style="flex:1 1 130px;"></select>
+                    <select class="ts-field ts-in-anim" style="flex:1 1 130px;"></select>
+                </div>
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+                    <label class="ts-btn sec" style="flex:1 1 auto;text-align:center;margin:0;cursor:pointer;">
+                        🖼️ Rasm tanlash
+                        <input type="file" accept="image/*" class="ts-in-file" style="display:none;" />
+                    </label>
+                    <label style="display:flex;align-items:center;gap:6px;font-size:0.9rem;font-weight:600;cursor:pointer;">
+                        <input type="checkbox" class="ts-in-final"  />
+                        Oxirgi salyut slaydi
+                    </label>
+                </div>
+            ;
+
+            card.querySelector(".ts-in-title").addEventListener("input", e => {
+                state.slides[idx].title = e.target.value;
+                if (state.activeIndex === idx) renderStage();
+            });
+            card.querySelector(".ts-in-text").addEventListener("input", e => {
+                state.slides[idx].text = e.target.value;
+                if (state.activeIndex === idx) renderStage();
+            });
+            card.querySelector(".ts-in-theme").addEventListener("change", e => {
+                state.slides[idx].themeId = e.target.value;
+                renderCards();
+                if (state.activeIndex === idx) renderStage();
+            });
+            card.querySelector(".ts-in-anim").addEventListener("change", e => {
+                state.slides[idx].anim = e.target.value;
+                if (state.activeIndex === idx) renderStage();
+            });
+            card.querySelector(".ts-in-file").addEventListener("change", e => {
+                const file = e.target.files && e.target.files[0];
+                readImageFile(file, dataUrl => {
+                    state.slides[idx].image = dataUrl;
+                    if (state.activeIndex === idx) renderStage();
+                    setStatus("✅ Slayd #" + (idx + 1) + " uchun rasm yuklandi.");
+                });
+            });
+            card.querySelector(".ts-in-final").addEventListener("change", e => {
+                state.slides[idx].isFinal = !!e.target.checked;
+            });
+
+            grid.appendChild(card);
+        });
+    }
+
+    function renderStage() {
+        const sl = state.slides[state.activeIndex] || state.slides[0];
+        if (!sl) return;
+        const theme = SLIDE_THEMES.find(t => t.id === sl.themeId) || SLIDE_THEMES[state.activeIndex % SLIDE_THEMES.length];
+
+        const stage = document.getElementById("ts-preview-stage");
+        const bg = document.getElementById("ts-slide-bg");
+        const animBox = document.getElementById("ts-slide-anim-box");
+        const kicker = document.getElementById("ts-slide-kicker");
+        const title = document.getElementById("ts-slide-title");
+        const img = document.getElementById("ts-slide-img");
+        const text = document.getElementById("ts-slide-text");
+        const dots = document.getElementById("ts-dots");
+
+        if (stage) stage.style.background = theme.bg;
+        if (bg) {
+            if (sl.image) {
+                bg.style.backgroundImage = url("");
+            } else {
+                bg.style.backgroundImage = "none";
+            }
+        }
+        if (kicker) kicker.textContent = ${state.occasion} •  / ;
+        if (title) title.textContent = sl.title || "";
+        if (text) text.textContent = sl.text || "";
+        if (img) {
+            if (sl.image) {
+                img.src = sl.image;
+                img.style.display = "block";
+            } else {
+                img.removeAttribute("src");
+                img.style.display = "none";
+            }
+        }
+
+        if (animBox) {
+            animBox.classList.remove("ts-anim-zoom", "ts-anim-rise", "ts-anim-flip", "ts-anim-pulse");
+            void animBox.offsetWidth;
+            animBox.classList.add(sl.anim || theme.anim || "ts-anim-zoom");
+        }
+
+        if (dots) {
+            dots.innerHTML = state.slides.map((_, i) =>
+                <button class="ts-dot " onclick="window.__tsGoSlide()" aria-label="Slayd "></button>
+            ).join("");
+        }
+
+        const isLast = state.activeIndex === state.slides.length - 1;
+        if (sl.isFinal || isLast) {
+            if (state.occasion.toLowerCase().includes("tug")) {
+                playHappyBirthdayMelody();
+            }
+            triggerGrandFireworks();
+        }
+    }
+
+    function goSlide(idx) {
+        const total = state.slides.length;
+        if (!total) return;
+        state.activeIndex = ((idx % total) + total) % total;
+        renderStage();
+    }
+    window.__tsGoSlide = goSlide;
+
+    async function saveCurrentCode() {
+        const c = String(state.code || "TABRIK-2026").trim().toUpperCase();
+        state.code = c;
+        const payload = {
+            code: c,
+            occasion: state.occasion,
+            slides: state.slides,
+            updatedAt: Date.now()
+        };
+        setStatus("⏳ " + c + " saqlanmoqda...");
+        if (window.TabrikCloud && typeof window.TabrikCloud.saveCode === "function") {
+            const res = await window.TabrikCloud.saveCode(c, payload);
+            if (res && res.cloud) {
+                setStatus("✅ " + c + " bulutga saqlandi! Kod bilan ochilganda faqat ko'rish rejimi ishlaydi.");
+            } else {
+                setStatus("⚠️ Lokal saqlandi (" + ((res && res.error) || "bulut tekshirilmoqda") + ").");
+            }
+        } else {
+            localStorage.setItem("tabrik_pro_" + c, JSON.stringify(payload));
+            setStatus("✅ " + c + " saqlandi.");
+        }
+    }
+
+    async function loadFromUrlIfCodePresent() {
+        const params = new URLSearchParams(window.location.search);
+        const codeParam = params.get("code");
+        const viewParam = params.get("view");
+        if (!codeParam && !viewParam) return;
+
+        state.viewerMode = true;
+        document.body.classList.add("ts-viewer-only");
+        buildUI();
+
+        const c = String(codeParam || "").trim().toUpperCase();
+        if (!c) return;
+
+        let found = null;
+        if (window.TabrikCloud && typeof window.TabrikCloud.getCode === "function") {
+            found = await window.TabrikCloud.getCode(c);
+        }
+        if (!found) {
+            try {
+                const raw = localStorage.getItem("tabrik_pro_" + c);
+                if (raw) found = JSON.parse(raw);
+            } catch (_) {}
+        }
+        if (found && Array.isArray(found.slides) && found.slides.length > 0) {
+            state.code = c;
+            state.occasion = found.occasion || "Tug'ilgan kun";
+            state.slides = found.slides;
+            state.activeIndex = 0;
+            renderStage();
+            if (state.occasion.toLowerCase().includes("tug")) {
+                playHappyBirthdayMelody();
+            }
+        }
+    }
+
+    window.addEventListener("DOMContentLoaded", function () {
+        const params = new URLSearchParams(window.location.search);
+        if (params.get("code") || params.get("view")) {
+            loadFromUrlIfCodePresent();
+        } else {
+            buildUI();
+        }
+    });
 })();
